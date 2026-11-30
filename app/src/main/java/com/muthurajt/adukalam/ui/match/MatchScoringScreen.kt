@@ -94,9 +94,28 @@ fun MatchScoringScreen(
     var winningTeamCandidate by remember { mutableStateOf("") }
 
     LaunchedEffect(fixture.id) {
-        team1Score = 0
-        team2Score = 0
-        currentSet = 1
+        val logs = getFixtureLogs()
+        if (logs.isNotEmpty()) {
+            val lastLog = logs.last()
+            team1Score = lastLog.team1Score
+            team2Score = lastLog.team2Score
+            currentSet = lastLog.setNumber
+        } else if (!fixture.resultScore.isNullOrBlank()) {
+            try {
+                val parts = fixture.resultScore.split("-").map { it.trim().toInt() }
+                if (parts.size >= 2) {
+                    team1Score = parts[0]
+                    team2Score = parts[1]
+                }
+            } catch (_: Exception) {
+                team1Score = 0
+                team2Score = 0
+            }
+        } else {
+            team1Score = 0
+            team2Score = 0
+            currentSet = 1
+        }
         showFinishDialog = false
         showPointsTableDialog = false
         showMatchLogDialog = false
