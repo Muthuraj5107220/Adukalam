@@ -22,9 +22,15 @@ class MainActivity : ComponentActivity() {
         setContent {
             AdukalamTheme {
                 val isWelcomeCompleted by viewModel.isWelcomeCompleted.collectAsState()
+                val players by viewModel.players.collectAsState()
 
                 if (isWelcomeCompleted) {
                     HomeScreen(
+                        players = players,
+                        onAddPlayer = { viewModel.addPlayer(it) },
+                        onUpdatePlayer = { viewModel.updatePlayer(it) },
+                        onTogglePlayerStatus = { viewModel.togglePlayerStatus(it) },
+                        onDeletePlayer = { viewModel.deletePlayer(it) },
                         onResetWelcomeClick = { viewModel.resetWelcome() }
                     )
                 } else {
