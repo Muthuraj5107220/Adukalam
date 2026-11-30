@@ -120,6 +120,7 @@ fun HomeScreen(
             onBackClick = { showTournamentScreen = false },
             onStartMatch = { selectedPlayers, format, winPoints, bestOfSets, teamMode, tournamentType ->
                 showTournamentScreen = false
+                showFixturesScreen = true
                 tournamentSetupStep = 2
                 val generated = FixtureGenerator.generateFixtures(selectedPlayers, format, tournamentType)
                 onSaveTournament(

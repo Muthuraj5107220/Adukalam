@@ -105,8 +105,6 @@ class PlayerRepository(context: Context) : SQLiteOpenHelper(context, DATABASE_NA
 
         // Insert default initial players including 10 with Tamil names
         val defaultPlayers = listOf(
-            Player(name = "Rahul Sharma", dob = "15/08/1998", isActive = true),
-            Player(name = "Vikas Kumar", dob = "22/03/2000", isActive = true),
             Player(name = "Karthikeyan", dob = "12/04/1995", isActive = true),
             Player(name = "Murugan", dob = "05/11/1997", isActive = true),
             Player(name = "Senthil Kumar", dob = "19/02/1994", isActive = true),
