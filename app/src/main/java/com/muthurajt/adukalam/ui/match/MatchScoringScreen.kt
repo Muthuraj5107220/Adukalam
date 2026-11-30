@@ -1,5 +1,11 @@
 package com.muthurajt.adukalam.ui.match
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -75,9 +81,9 @@ fun MatchScoringScreen(
     allFixtures: List<Fixture>,
     onBackClick: () -> Unit,
     onMatchCompleted: (winner: String, score: String) -> Unit,
+    modifier: Modifier = Modifier,
     onLogPoint: (teamName: String, actionType: String, t1Score: Int, t2Score: Int, setNum: Int) -> Unit = { _, _, _, _, _ -> },
-    getFixtureLogs: () -> List<MatchLog> = { emptyList() },
-    modifier: Modifier = Modifier
+    getFixtureLogs: () -> List<MatchLog> = { emptyList() }
 ) {
     var team1Score by remember { mutableIntStateOf(0) }
     var team2Score by remember { mutableIntStateOf(0) }
@@ -585,12 +591,26 @@ private fun TeamScoreCard(
                     .background(Color(0xFF15803D).copy(alpha = 0.12f)),
                 contentAlignment = Alignment.Center
             ) {
-                Text(
-                    text = "$score",
-                    fontSize = 48.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color(0xFF15803D)
-                )
+                AnimatedContent(
+                    targetState = score,
+                    transitionSpec = {
+                        if (targetState > initialState) {
+                            (slideInVertically { height -> height } + fadeIn())
+                                .togetherWith(slideOutVertically { height -> -height } + fadeOut())
+                        } else {
+                            (slideInVertically { height -> -height } + fadeIn())
+                                .togetherWith(slideOutVertically { height -> height } + fadeOut())
+                        }
+                    },
+                    label = "ScoreAnimation"
+                ) { targetScore ->
+                    Text(
+                        text = "$targetScore",
+                        fontSize = 48.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF15803D)
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.height(16.dp))
