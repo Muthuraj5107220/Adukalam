@@ -1,3 +1,5 @@
 <resources>
     <string name="app_name">Adukalam</string>
+    <string name="app_tagline">Universal Match Scorer &amp; Companion</string>
+    <string name="welcome_description">Easily score daily matches, track serve positions, and save set results for badminton, table tennis, and more.</string>
 </resources>
