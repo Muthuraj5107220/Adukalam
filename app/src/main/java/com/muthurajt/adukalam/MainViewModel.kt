@@ -3,7 +3,9 @@ package com.muthurajt.adukalam
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import com.muthurajt.adukalam.data.PlayerRepository
+import com.muthurajt.adukalam.data.SavedTournament
 import com.muthurajt.adukalam.data.UserPreferences
+import com.muthurajt.adukalam.data.model.Fixture
 import com.muthurajt.adukalam.data.model.Player
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -19,6 +21,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _players = MutableStateFlow(playerRepository.getPlayers())
     val players: StateFlow<List<Player>> = _players.asStateFlow()
 
+    private val _activeTournament = MutableStateFlow<SavedTournament?>(playerRepository.getActiveTournament())
+    val activeTournament: StateFlow<SavedTournament?> = _activeTournament.asStateFlow()
+
     fun completeWelcome() {
         preferences.isWelcomeCompleted = true
         _isWelcomeCompleted.value = true
@@ -27,6 +32,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun resetWelcome() {
         preferences.isWelcomeCompleted = false
         _isWelcomeCompleted.value = false
+        playerRepository.clearActiveTournament()
+        _activeTournament.value = null
     }
 
     fun addPlayer(player: Player) {
@@ -47,5 +54,39 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun deletePlayer(playerId: String) {
         val updatedList = playerRepository.deletePlayer(playerId)
         _players.value = updatedList
+    }
+
+    fun saveAndStartTournament(
+        format: String,
+        tournamentType: String,
+        winPoints: Int,
+        bestOfSets: Int,
+        selectedPlayerIds: List<String>,
+        fixtures: List<Fixture>
+    ) {
+        val tournament = SavedTournament(
+            format = format,
+            tournamentType = tournamentType,
+            winPoints = winPoints,
+            bestOfSets = bestOfSets,
+            selectedPlayerIds = selectedPlayerIds,
+            fixtures = fixtures
+        )
+        playerRepository.saveTournament(tournament)
+        _activeTournament.value = tournament
+    }
+
+    fun updateFixtureInActiveTournament(fixture: Fixture) {
+        playerRepository.updateFixture(fixture)
+        val current = _activeTournament.value
+        if (current != null) {
+            val updatedFixtures = current.fixtures.map { if (it.id == fixture.id) fixture else it }
+            _activeTournament.value = current.copy(fixtures = updatedFixtures)
+        }
+    }
+
+    fun clearActiveTournament() {
+        playerRepository.clearActiveTournament()
+        _activeTournament.value = null
     }
 }

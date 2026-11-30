@@ -23,14 +23,25 @@ class MainActivity : ComponentActivity() {
             AdukalamTheme {
                 val isWelcomeCompleted by viewModel.isWelcomeCompleted.collectAsState()
                 val players by viewModel.players.collectAsState()
+                val activeTournament by viewModel.activeTournament.collectAsState()
 
                 if (isWelcomeCompleted) {
                     HomeScreen(
                         players = players,
+                        activeTournament = activeTournament,
                         onAddPlayer = { viewModel.addPlayer(it) },
                         onUpdatePlayer = { viewModel.updatePlayer(it) },
                         onTogglePlayerStatus = { viewModel.togglePlayerStatus(it) },
                         onDeletePlayer = { viewModel.deletePlayer(it) },
+                        onSaveTournament = { format, type, winPoints, bestOfSets, selectedPlayerIds, fixtures ->
+                            viewModel.saveAndStartTournament(format, type, winPoints, bestOfSets, selectedPlayerIds, fixtures)
+                        },
+                        onUpdateFixture = { fixture ->
+                            viewModel.updateFixtureInActiveTournament(fixture)
+                        },
+                        onClearTournament = {
+                            viewModel.clearActiveTournament()
+                        },
                         onResetWelcomeClick = { viewModel.resetWelcome() }
                     )
                 } else {

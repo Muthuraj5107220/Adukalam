@@ -17,6 +17,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.muthurajt.adukalam.data.SavedTournament
 import com.muthurajt.adukalam.data.model.Fixture
 import com.muthurajt.adukalam.data.model.Player
 import com.muthurajt.adukalam.ui.home.components.AppSettingsDemoCard
@@ -32,22 +33,18 @@ import com.muthurajt.adukalam.ui.players.AddPlayerDialog
 import com.muthurajt.adukalam.ui.players.PlayersScreen
 import com.muthurajt.adukalam.ui.theme.AdukalamTheme
 
-data class FixtureData(
-    val fixtures: List<Fixture>,
-    val format: String,
-    val tournamentType: String,
-    val winPoints: Int,
-    val bestOfSets: Int
-)
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     players: List<Player>,
+    activeTournament: SavedTournament?,
     onAddPlayer: (Player) -> Unit,
     onUpdatePlayer: (Player) -> Unit,
     onTogglePlayerStatus: (String) -> Unit,
     onDeletePlayer: (String) -> Unit,
+    onSaveTournament: (format: String, tournamentType: String, winPoints: Int, bestOfSets: Int, selectedPlayerIds: List<String>, fixtures: List<Fixture>) -> Unit,
+    onUpdateFixture: (Fixture) -> Unit,
+    onClearTournament: () -> Unit,
     onResetWelcomeClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -55,54 +52,47 @@ fun HomeScreen(
     var showAddPlayerDialog by remember { mutableStateOf(false) }
     var showTournamentScreen by remember { mutableStateOf(false) }
     var tournamentSetupStep by remember { mutableIntStateOf(1) }
-    var fixtureData by remember { mutableStateOf<FixtureData?>(null) }
     var activeMatchFixture by remember { mutableStateOf<Fixture?>(null) }
     var playerToEdit by remember { mutableStateOf<Player?>(null) }
 
     val activeCount = players.count { it.isActive }
     val activePlayers = players.filter { it.isActive }
 
-    if (activeMatchFixture != null && fixtureData != null) {
+    if (activeMatchFixture != null && activeTournament != null) {
         val fixture = activeMatchFixture!!
-        val data = fixtureData!!
-        val allTeams = data.fixtures.flatMap { listOf(it.team1, it.team2) }.distinct()
+        val tourney = activeTournament
+        val allTeams = tourney.fixtures.flatMap { listOf(it.team1, it.team2) }.distinct()
         MatchScoringScreen(
             fixture = fixture,
-            winPoints = data.winPoints,
-            bestOfSets = data.bestOfSets,
+            winPoints = tourney.winPoints,
+            bestOfSets = tourney.bestOfSets,
             allTeams = allTeams,
-            allFixtures = data.fixtures,
+            allFixtures = tourney.fixtures,
             onBackClick = { activeMatchFixture = null },
             onMatchCompleted = { winner, score ->
-                val updatedFixtures = data.fixtures.map { f ->
-                    if (f.id == fixture.id) {
-                        f.copy(
-                            status = com.muthurajt.adukalam.data.model.FixtureStatus.COMPLETED,
-                            resultScore = score,
-                            winner = winner
-                        )
-                    } else {
-                        f
-                    }
-                }
-                fixtureData = data.copy(fixtures = updatedFixtures)
+                val updatedFixture = fixture.copy(
+                    status = com.muthurajt.adukalam.data.model.FixtureStatus.COMPLETED,
+                    resultScore = score,
+                    winner = winner
+                )
+                onUpdateFixture(updatedFixture)
 
-                // Automatically advance to the next upcoming match in the tournament queue!
-                val nextMatch = updatedFixtures.find { it.status == com.muthurajt.adukalam.data.model.FixtureStatus.UPCOMING }
-                activeMatchFixture = nextMatch // If null (all matches done), automatically returns to fixtures screen
+                // Find updated fixtures list from activeTournament
+                val currentFixtures = tourney.fixtures.map { if (it.id == updatedFixture.id) updatedFixture else it }
+                val nextMatch = currentFixtures.find { it.status == com.muthurajt.adukalam.data.model.FixtureStatus.UPCOMING }
+                activeMatchFixture = nextMatch
             },
             modifier = modifier
         )
-    } else if (fixtureData != null) {
-        val data = fixtureData!!
+    } else if (activeTournament != null) {
         TournamentFixturesScreen(
-            fixtures = data.fixtures,
-            matchFormat = data.format,
-            tournamentType = data.tournamentType,
-            winPoints = data.winPoints,
-            bestOfSets = data.bestOfSets,
+            fixtures = activeTournament.fixtures,
+            matchFormat = activeTournament.format,
+            tournamentType = activeTournament.tournamentType,
+            winPoints = activeTournament.winPoints,
+            bestOfSets = activeTournament.bestOfSets,
             onBackClick = {
-                fixtureData = null
+                onClearTournament()
                 tournamentSetupStep = 2
                 showTournamentScreen = true
             },
@@ -120,12 +110,13 @@ fun HomeScreen(
                 showTournamentScreen = false
                 tournamentSetupStep = 2
                 val generated = FixtureGenerator.generateFixtures(selectedPlayers, format, tournamentType)
-                fixtureData = FixtureData(
-                    fixtures = generated,
-                    format = format,
-                    tournamentType = tournamentType,
-                    winPoints = winPoints,
-                    bestOfSets = bestOfSets
+                onSaveTournament(
+                    format,
+                    tournamentType,
+                    winPoints,
+                    bestOfSets,
+                    selectedPlayers.map { it.id },
+                    generated
                 )
             },
             modifier = modifier
@@ -218,10 +209,14 @@ fun HomeScreenPreview() {
                 Player(name = "Rahul Sharma", dob = "14/05/1996", isActive = true),
                 Player(name = "Vikas Kumar", dob = "20/11/1998", isActive = true)
             ),
+            activeTournament = null,
             onAddPlayer = {},
             onUpdatePlayer = {},
             onTogglePlayerStatus = {},
             onDeletePlayer = {},
+            onSaveTournament = { _, _, _, _, _, _ -> },
+            onUpdateFixture = {},
+            onClearTournament = {},
             onResetWelcomeClick = {}
         )
     }
