@@ -22,12 +22,10 @@ import com.muthurajt.adukalam.data.SavedTournament
 import com.muthurajt.adukalam.data.model.Fixture
 import com.muthurajt.adukalam.data.model.FixtureStatus
 import com.muthurajt.adukalam.data.model.Player
-import com.muthurajt.adukalam.ui.home.components.AppSettingsDemoCard
 import com.muthurajt.adukalam.ui.home.components.HomeBottomNavigation
 import com.muthurajt.adukalam.ui.home.components.HomeTopBar
 import com.muthurajt.adukalam.ui.home.components.MatchBannerCard
 import com.muthurajt.adukalam.ui.home.components.OngoingTournamentCard
-import com.muthurajt.adukalam.ui.home.components.PlayersRosterCard
 import com.muthurajt.adukalam.ui.match.FixtureGenerator
 import com.muthurajt.adukalam.ui.match.MatchScoringScreen
 import com.muthurajt.adukalam.ui.match.TournamentFixturesScreen
@@ -61,7 +59,6 @@ fun HomeScreen(
     var activeMatchFixture by remember { mutableStateOf<Fixture?>(null) }
     var playerToEdit by remember { mutableStateOf<Player?>(null) }
 
-    val activeCount = players.count { it.isActive }
     val activePlayers = players.filter { it.isActive }
 
     if (activeMatchFixture != null && activeTournament != null) {
@@ -183,17 +180,6 @@ fun HomeScreen(
                             }
                         )
                     }
-
-                    PlayersRosterCard(
-                        totalPlayers = players.size,
-                        activeCount = activeCount,
-                        onViewAllClick = { selectedTab = 1 },
-                        onAddPlayerClick = { showAddPlayerDialog = true }
-                    )
-
-                    AppSettingsDemoCard(
-                        onResetWelcomeClick = onResetWelcomeClick
-                    )
                 }
             } else {
                 // Players Screen Tab
