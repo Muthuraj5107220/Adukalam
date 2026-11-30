@@ -103,6 +103,11 @@ class PlayerRepository(context: Context) : SQLiteOpenHelper(context, DATABASE_NA
         """.trimIndent()
         db.execSQL(createMatchLogsTable)
 
+        // Database Performance Indices
+        db.execSQL("CREATE INDEX IF NOT EXISTS idx_fixtures_tourney_id ON $TABLE_FIXTURES($COLUMN_FIX_TOURNEY_ID)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS idx_match_logs_fixture_id ON $TABLE_MATCH_LOGS($COLUMN_LOG_FIXTURE_ID)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS idx_tournaments_active ON $TABLE_TOURNAMENTS($COLUMN_TOURNEY_IS_ACTIVE)")
+
         // Insert default initial players including 10 with Tamil names
         val defaultPlayers = listOf(
             Player(name = "Karthikeyan", dob = "12/04/1995", isActive = true),
@@ -179,6 +184,18 @@ class PlayerRepository(context: Context) : SQLiteOpenHelper(context, DATABASE_NA
             put(COLUMN_PLAYER_IS_ACTIVE, if (player.isActive) 1 else 0)
         }
         db.update(TABLE_PLAYERS, values, "$COLUMN_PLAYER_ID = ?", arrayOf(player.id))
+        return getPlayers()
+    }
+
+    fun upsertPlayerFromP2P(player: Player): List<Player> {
+        val db = writableDatabase
+        val values = ContentValues().apply {
+            put(COLUMN_PLAYER_ID, player.id)
+            put(COLUMN_PLAYER_NAME, player.name)
+            put(COLUMN_PLAYER_DOB, player.dob)
+            put(COLUMN_PLAYER_IS_ACTIVE, if (player.isActive) 1 else 0)
+        }
+        db.insertWithOnConflict(TABLE_PLAYERS, null, values, SQLiteDatabase.CONFLICT_REPLACE)
         return getPlayers()
     }
 

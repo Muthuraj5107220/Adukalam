@@ -1,23 +1,27 @@
 package com.muthurajt.adukalam.ui.match
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.material.icons.filled.WorkspacePremium
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -68,43 +72,73 @@ fun TournamentPointsTableDialog(
     }.sortedWith(compareByDescending<StandingRow> { it.points }.thenByDescending { it.won })
      .mapIndexed { index, row -> row.copy(rank = index + 1) }
 
+    val leader = standings.firstOrNull()
+
     AlertDialog(
         onDismissRequest = onDismissRequest,
         modifier = modifier,
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(20.dp),
         title = {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .size(36.dp)
-                        .clip(CircleShape)
-                        .background(Color(0xFF15803D).copy(alpha = 0.15f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.EmojiEvents,
-                        contentDescription = null,
-                        tint = Color(0xFF15803D),
-                        modifier = Modifier.size(20.dp)
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .size(36.dp)
+                            .clip(CircleShape)
+                            .background(Color(0xFF15803D).copy(alpha = 0.15f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.EmojiEvents,
+                            contentDescription = null,
+                            tint = Color(0xFF15803D),
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Text(
+                        text = "Tournament Standings",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 18.sp,
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                 }
-                Spacer(modifier = Modifier.width(12.dp))
-                Text(
-                    text = "Tournament Standings",
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 19.sp,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
+
+                // Leader Banner if standings exist
+                if (leader != null && leader.played > 0) {
+                    Surface(
+                        color = Color(0xFF15803D).copy(alpha = 0.1f),
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.WorkspacePremium,
+                                contentDescription = null,
+                                tint = Color(0xFF15803D),
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Text(
+                                text = "Leader: ${leader.teamName} (${leader.points} Pts)",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFF15803D)
+                            )
+                        }
+                    }
+                }
             }
         },
         text = {
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 4.dp),
+                modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                // Table Header
+                // Table Column Header
                 Surface(
                     color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
                     shape = RoundedCornerShape(8.dp)
@@ -112,46 +146,113 @@ fun TournamentPointsTableDialog(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 10.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(text = "Rk", fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(28.dp))
-                        Text(text = "Team / Player", fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                        Text(text = "P", fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(24.dp), textAlign = TextAlign.Center)
-                        Text(text = "W", fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(24.dp), textAlign = TextAlign.Center)
-                        Text(text = "L", fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(24.dp), textAlign = TextAlign.Center)
-                        Text(text = "Pts", fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(32.dp), textAlign = TextAlign.End)
-                    }
-                }
-
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
-
-                // Table Rows
-                standings.forEach { row ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
                             .padding(horizontal = 10.dp, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            text = "${row.rank}",
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = if (row.rank == 1) Color(0xFF15803D) else MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.width(28.dp)
-                        )
-                        Text(
-                            text = row.teamName,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.weight(1f)
-                        )
-                        Text(text = "${row.played}", fontSize = 13.sp, modifier = Modifier.width(24.dp), textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text(text = "${row.won}", fontSize = 13.sp, modifier = Modifier.width(24.dp), textAlign = TextAlign.Center, color = Color(0xFF166534), fontWeight = FontWeight.Bold)
-                        Text(text = "${row.lost}", fontSize = 13.sp, modifier = Modifier.width(24.dp), textAlign = TextAlign.Center, color = Color(0xFFDC2626), fontWeight = FontWeight.Bold)
-                        Text(text = "${row.points}", fontSize = 13.sp, modifier = Modifier.width(32.dp), textAlign = TextAlign.End, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                        Text(text = "#", fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(24.dp))
+                        Text(text = "Team", fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                        Text(text = "P", fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(22.dp), textAlign = TextAlign.Center)
+                        Text(text = "W", fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(22.dp), textAlign = TextAlign.Center)
+                        Text(text = "L", fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(22.dp), textAlign = TextAlign.Center)
+                        Text(text = "Pts", fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(30.dp), textAlign = TextAlign.End)
+                    }
+                }
+
+                // Table Rows
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(280.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    itemsIndexed(standings) { _, row ->
+                        val isRank1 = row.rank == 1 && row.played > 0
+                        val isRank2 = row.rank == 2 && row.played > 0
+                        val isRank3 = row.rank == 3 && row.played > 0
+
+                        val rowBgColor = when {
+                            isRank1 -> Color(0xFF15803D).copy(alpha = 0.12f)
+                            else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
+                        }
+
+                        Surface(
+                            color = rowBgColor,
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .then(
+                                    if (isRank1) Modifier.border(1.dp, Color(0xFF15803D), RoundedCornerShape(10.dp))
+                                    else Modifier
+                                )
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                // Rank Medal / Badge
+                                Box(
+                                    modifier = Modifier.width(24.dp),
+                                    contentAlignment = Alignment.CenterStart
+                                ) {
+                                    if (isRank1) {
+                                        Text(text = "🥇", fontSize = 12.sp)
+                                    } else if (isRank2) {
+                                        Text(text = "🥈", fontSize = 12.sp)
+                                    } else if (isRank3) {
+                                        Text(text = "🥉", fontSize = 12.sp)
+                                    } else {
+                                        Text(
+                                            text = "${row.rank}",
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
+
+                                Text(
+                                    text = row.teamName,
+                                    fontSize = 13.sp,
+                                    fontWeight = if (isRank1) FontWeight.Bold else FontWeight.Medium,
+                                    color = if (isRank1) Color(0xFF15803D) else MaterialTheme.colorScheme.onSurface,
+                                    modifier = Modifier.weight(1f),
+                                    maxLines = 1
+                                )
+                                Text(
+                                    text = "${row.played}",
+                                    fontSize = 12.sp,
+                                    modifier = Modifier.width(22.dp),
+                                    textAlign = TextAlign.Center,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Text(
+                                    text = "${row.won}",
+                                    fontSize = 12.sp,
+                                    modifier = Modifier.width(22.dp),
+                                    textAlign = TextAlign.Center,
+                                    color = Color(0xFF166534),
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    text = "${row.lost}",
+                                    fontSize = 12.sp,
+                                    modifier = Modifier.width(22.dp),
+                                    textAlign = TextAlign.Center,
+                                    color = Color(0xFFDC2626),
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    text = "${row.points}",
+                                    fontSize = 13.sp,
+                                    modifier = Modifier.width(30.dp),
+                                    textAlign = TextAlign.End,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (isRank1) Color(0xFF15803D) else MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -162,7 +263,7 @@ fun TournamentPointsTableDialog(
                 colors = ButtonDefaults.buttonColors(
                     containerColor = Color(0xFF15803D)
                 ),
-                shape = RoundedCornerShape(12.dp)
+                shape = RoundedCornerShape(10.dp)
             ) {
                 Text(text = "Close", fontWeight = FontWeight.Bold)
             }

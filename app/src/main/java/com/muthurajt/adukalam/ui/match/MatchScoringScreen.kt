@@ -618,7 +618,7 @@ fun MatchScoringScreen(
                                 .height(260.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            items(logs) { log ->
+                            items(logs, key = { it.id }) { log ->
                                 Surface(
                                     color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
                                     shape = RoundedCornerShape(10.dp)
