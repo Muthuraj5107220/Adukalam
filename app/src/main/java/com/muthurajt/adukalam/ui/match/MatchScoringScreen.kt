@@ -24,6 +24,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.ReceiptLong
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.TableChart
@@ -58,6 +59,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.muthurajt.adukalam.data.MatchLog
 import com.muthurajt.adukalam.data.model.Fixture
 import com.muthurajt.adukalam.data.model.FixtureStatus
 import com.muthurajt.adukalam.ui.theme.AdukalamTheme
@@ -73,6 +75,8 @@ fun MatchScoringScreen(
     allFixtures: List<Fixture>,
     onBackClick: () -> Unit,
     onMatchCompleted: (winner: String, score: String) -> Unit,
+    onLogPoint: (teamName: String, actionType: String, t1Score: Int, t2Score: Int, setNum: Int) -> Unit = { _, _, _, _, _ -> },
+    getFixtureLogs: () -> List<MatchLog> = { emptyList() },
     modifier: Modifier = Modifier
 ) {
     var team1Score by remember { mutableIntStateOf(0) }
@@ -80,6 +84,7 @@ fun MatchScoringScreen(
     var currentSet by remember { mutableIntStateOf(1) }
     var showPointsTableDialog by remember { mutableStateOf(false) }
     var showFinishDialog by remember { mutableStateOf(false) }
+    var showMatchLogDialog by remember { mutableStateOf(false) }
     var winningTeamCandidate by remember { mutableStateOf("") }
 
     LaunchedEffect(fixture.id) {
@@ -88,6 +93,7 @@ fun MatchScoringScreen(
         currentSet = 1
         showFinishDialog = false
         showPointsTableDialog = false
+        showMatchLogDialog = false
         winningTeamCandidate = ""
     }
 
@@ -121,6 +127,14 @@ fun MatchScoringScreen(
                     }
                 },
                 actions = {
+                    // Match Log History Button
+                    IconButton(onClick = { showMatchLogDialog = true }) {
+                        Icon(
+                            imageVector = Icons.Default.ReceiptLong,
+                            contentDescription = "Match Point Logs",
+                            tint = Color(0xFF15803D)
+                        )
+                    }
                     // Points Table Button at top right
                     IconButton(onClick = { showPointsTableDialog = true }) {
                         Icon(
@@ -191,12 +205,18 @@ fun MatchScoringScreen(
                     score = team1Score,
                     onIncrement = {
                         team1Score++
+                        onLogPoint(fixture.team1, "+1 Point", team1Score, team2Score, currentSet)
                         if ((team1Score >= winPoints || team2Score >= winPoints) && abs(team1Score - team2Score) >= 2) {
                             winningTeamCandidate = fixture.team1
                             showFinishDialog = true
                         }
                     },
-                    onDecrement = { if (team1Score > 0) team1Score-- },
+                    onDecrement = {
+                        if (team1Score > 0) {
+                            team1Score--
+                            onLogPoint(fixture.team1, "-1 Point", team1Score, team2Score, currentSet)
+                        }
+                    },
                     modifier = Modifier.weight(1f)
                 )
 
@@ -205,12 +225,18 @@ fun MatchScoringScreen(
                     score = team2Score,
                     onIncrement = {
                         team2Score++
+                        onLogPoint(fixture.team2, "+1 Point", team1Score, team2Score, currentSet)
                         if ((team1Score >= winPoints || team2Score >= winPoints) && abs(team1Score - team2Score) >= 2) {
                             winningTeamCandidate = fixture.team2
                             showFinishDialog = true
                         }
                     },
-                    onDecrement = { if (team2Score > 0) team2Score-- },
+                    onDecrement = {
+                        if (team2Score > 0) {
+                            team2Score--
+                            onLogPoint(fixture.team2, "-1 Point", team1Score, team2Score, currentSet)
+                        }
+                    },
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -392,6 +418,80 @@ fun MatchScoringScreen(
                 teams = allTeams,
                 fixtures = allFixtures,
                 onDismissRequest = { showPointsTableDialog = false }
+            )
+        }
+
+        // Match Point Logs Dialog
+        if (showMatchLogDialog) {
+            val logs = getFixtureLogs()
+            AlertDialog(
+                onDismissRequest = { showMatchLogDialog = false },
+                shape = RoundedCornerShape(20.dp),
+                title = {
+                    Text(
+                        text = "Match Point Logs",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 18.sp
+                    )
+                },
+                text = {
+                    if (logs.isEmpty()) {
+                        Text(
+                            text = "No point logs recorded yet for this match.",
+                            fontSize = 14.sp
+                        )
+                    } else {
+                        LazyColumn(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(260.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            items(logs) { log ->
+                                Surface(
+                                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                                    shape = RoundedCornerShape(10.dp)
+                                ) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(10.dp),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                            Text(
+                                                text = "${log.teamName} (${log.actionType})",
+                                                fontWeight = FontWeight.Bold,
+                                                fontSize = 13.sp,
+                                                color = MaterialTheme.colorScheme.onSurface
+                                            )
+                                            Text(
+                                                text = "Set ${log.setNumber} • Score: ${log.team1Score} - ${log.team2Score}",
+                                                fontSize = 11.sp,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                        Text(
+                                            text = java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.getDefault()).format(java.util.Date(log.timestamp)),
+                                            fontSize = 10.sp,
+                                            color = MaterialTheme.colorScheme.outline
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                confirmButton = {
+                    Button(
+                        onClick = { showMatchLogDialog = false },
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF15803D)),
+                        shape = RoundedCornerShape(10.dp)
+                    ) {
+                        Text(text = "Close", fontWeight = FontWeight.Bold)
+                    }
+                }
             )
         }
 

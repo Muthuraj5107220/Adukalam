@@ -17,6 +17,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.muthurajt.adukalam.data.MatchLog
 import com.muthurajt.adukalam.data.SavedTournament
 import com.muthurajt.adukalam.data.model.Fixture
 import com.muthurajt.adukalam.data.model.FixtureStatus
@@ -47,6 +48,8 @@ fun HomeScreen(
     onSaveTournament: (format: String, tournamentType: String, winPoints: Int, bestOfSets: Int, selectedPlayerIds: List<String>, fixtures: List<Fixture>) -> Unit,
     onUpdateFixture: (Fixture) -> Unit,
     onClearTournament: () -> Unit,
+    onLogPoint: (fixtureId: String, teamName: String, actionType: String, t1Score: Int, t2Score: Int, setNum: Int) -> Unit,
+    getFixtureLogs: (fixtureId: String) -> List<MatchLog>,
     onResetWelcomeClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -72,6 +75,12 @@ fun HomeScreen(
             allTeams = allTeams,
             allFixtures = tourney.fixtures,
             onBackClick = { activeMatchFixture = null },
+            onLogPoint = { teamName, actionType, t1Score, t2Score, setNum ->
+                onLogPoint(fixture.id, teamName, actionType, t1Score, t2Score, setNum)
+            },
+            getFixtureLogs = {
+                getFixtureLogs(fixture.id)
+            },
             onMatchCompleted = { winner, score ->
                 val updatedFixture = fixture.copy(
                     status = FixtureStatus.COMPLETED,
@@ -237,6 +246,8 @@ fun HomeScreenPreview() {
             onSaveTournament = { _, _, _, _, _, _ -> },
             onUpdateFixture = {},
             onClearTournament = {},
+            onLogPoint = { _, _, _, _, _, _ -> },
+            getFixtureLogs = { emptyList() },
             onResetWelcomeClick = {}
         )
     }

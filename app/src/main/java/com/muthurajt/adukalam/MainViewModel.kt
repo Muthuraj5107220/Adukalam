@@ -2,6 +2,7 @@ package com.muthurajt.adukalam
 
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
+import com.muthurajt.adukalam.data.MatchLog
 import com.muthurajt.adukalam.data.PlayerRepository
 import com.muthurajt.adukalam.data.SavedTournament
 import com.muthurajt.adukalam.data.UserPreferences
@@ -88,5 +89,21 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun clearActiveTournament() {
         playerRepository.clearActiveTournament()
         _activeTournament.value = null
+    }
+
+    fun logPoint(fixtureId: String, teamName: String, actionType: String, team1Score: Int, team2Score: Int, setNumber: Int) {
+        val log = MatchLog(
+            fixtureId = fixtureId,
+            teamName = teamName,
+            actionType = actionType,
+            team1Score = team1Score,
+            team2Score = team2Score,
+            setNumber = setNumber
+        )
+        playerRepository.logPoint(log)
+    }
+
+    fun getLogsForFixture(fixtureId: String): List<MatchLog> {
+        return playerRepository.getLogsForFixture(fixtureId)
     }
 }

@@ -42,6 +42,12 @@ class MainActivity : ComponentActivity() {
                         onClearTournament = {
                             viewModel.clearActiveTournament()
                         },
+                        onLogPoint = { fixtureId, teamName, actionType, t1Score, t2Score, setNum ->
+                            viewModel.logPoint(fixtureId, teamName, actionType, t1Score, t2Score, setNum)
+                        },
+                        getFixtureLogs = { fixtureId ->
+                            viewModel.getLogsForFixture(fixtureId)
+                        },
                         onResetWelcomeClick = { viewModel.resetWelcome() }
                     )
                 } else {

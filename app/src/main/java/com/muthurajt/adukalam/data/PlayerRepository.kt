@@ -20,6 +20,17 @@ data class SavedTournament(
     val fixtures: List<Fixture> = emptyList()
 )
 
+data class MatchLog(
+    val id: String = java.util.UUID.randomUUID().toString(),
+    val fixtureId: String,
+    val teamName: String,
+    val actionType: String, // e.g. "+1 Point" or "-1 Point"
+    val team1Score: Int,
+    val team2Score: Int,
+    val setNumber: Int,
+    val timestamp: Long = System.currentTimeMillis()
+)
+
 class PlayerRepository(context: Context) : SQLiteOpenHelper(context, DATABASE_NAME, null, DATABASE_VERSION) {
 
     override fun onConfigure(db: SQLiteDatabase) {
@@ -77,6 +88,21 @@ class PlayerRepository(context: Context) : SQLiteOpenHelper(context, DATABASE_NA
         """.trimIndent()
         db.execSQL(createFixturesTable)
 
+        val createMatchLogsTable = """
+            CREATE TABLE $TABLE_MATCH_LOGS (
+                $COLUMN_LOG_ID TEXT PRIMARY KEY,
+                $COLUMN_LOG_FIXTURE_ID TEXT NOT NULL,
+                $COLUMN_LOG_TEAM_NAME TEXT NOT NULL,
+                $COLUMN_LOG_ACTION_TYPE TEXT NOT NULL,
+                $COLUMN_LOG_T1_SCORE INTEGER NOT NULL,
+                $COLUMN_LOG_T2_SCORE INTEGER NOT NULL,
+                $COLUMN_LOG_SET_NUMBER INTEGER NOT NULL,
+                $COLUMN_LOG_TIMESTAMP INTEGER NOT NULL,
+                FOREIGN KEY ($COLUMN_LOG_FIXTURE_ID) REFERENCES $TABLE_FIXTURES($COLUMN_FIX_ID) ON DELETE CASCADE
+            )
+        """.trimIndent()
+        db.execSQL(createMatchLogsTable)
+
         // Insert default initial players
         val defaultPlayers = listOf(
             Player(name = "Rahul Sharma", dob = "15/08/1998", isActive = true),
@@ -94,6 +120,7 @@ class PlayerRepository(context: Context) : SQLiteOpenHelper(context, DATABASE_NA
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        db.execSQL("DROP TABLE IF EXISTS $TABLE_MATCH_LOGS")
         db.execSQL("DROP TABLE IF EXISTS $TABLE_FIXTURES")
         db.execSQL("DROP TABLE IF EXISTS $TABLE_TOURNAMENT_PLAYERS")
         db.execSQL("DROP TABLE IF EXISTS $TABLE_TOURNAMENTS")
@@ -287,7 +314,7 @@ class PlayerRepository(context: Context) : SQLiteOpenHelper(context, DATABASE_NA
                         val t1 = if (t1Idx != -1) fix.getString(t1Idx) else ""
                         val t2 = if (t2Idx != -1) fix.getString(t2Idx) else ""
                         val statusStr = if (statusIdx != -1) fix.getString(statusIdx) else "UPCOMING"
-                        val status = try { FixtureStatus.valueOf(statusStr) } catch (e: Exception) { FixtureStatus.UPCOMING }
+                        val status = try { FixtureStatus.valueOf(statusStr) } catch (ex: Exception) { FixtureStatus.UPCOMING }
                         val resScore = if (resScoreIdx != -1) fix.getString(resScoreIdx) else null
                         val winner = if (winnerIdx != -1) fix.getString(winnerIdx) else null
 
@@ -327,9 +354,63 @@ class PlayerRepository(context: Context) : SQLiteOpenHelper(context, DATABASE_NA
         db.update(TABLE_TOURNAMENTS, values, null, null)
     }
 
+    // --- Match Logs Operations ---
+    fun logPoint(log: MatchLog) {
+        val db = writableDatabase
+        val values = ContentValues().apply {
+            put(COLUMN_LOG_ID, log.id)
+            put(COLUMN_LOG_FIXTURE_ID, log.fixtureId)
+            put(COLUMN_LOG_TEAM_NAME, log.teamName)
+            put(COLUMN_LOG_ACTION_TYPE, log.actionType)
+            put(COLUMN_LOG_T1_SCORE, log.team1Score)
+            put(COLUMN_LOG_T2_SCORE, log.team2Score)
+            put(COLUMN_LOG_SET_NUMBER, log.setNumber)
+            put(COLUMN_LOG_TIMESTAMP, log.timestamp)
+        }
+        db.insertWithOnConflict(TABLE_MATCH_LOGS, null, values, SQLiteDatabase.CONFLICT_REPLACE)
+    }
+
+    fun getLogsForFixture(fixtureId: String): List<MatchLog> {
+        val logs = mutableListOf<MatchLog>()
+        val db = readableDatabase
+        val cursor = db.query(
+            TABLE_MATCH_LOGS,
+            null,
+            "$COLUMN_LOG_FIXTURE_ID = ?",
+            arrayOf(fixtureId),
+            null,
+            null,
+            "$COLUMN_LOG_TIMESTAMP ASC"
+        )
+        cursor.use {
+            val idIdx = it.getColumnIndex(COLUMN_LOG_ID)
+            val fIdIdx = it.getColumnIndex(COLUMN_LOG_FIXTURE_ID)
+            val teamIdx = it.getColumnIndex(COLUMN_LOG_TEAM_NAME)
+            val actionIdx = it.getColumnIndex(COLUMN_LOG_ACTION_TYPE)
+            val t1Idx = it.getColumnIndex(COLUMN_LOG_T1_SCORE)
+            val t2Idx = it.getColumnIndex(COLUMN_LOG_T2_SCORE)
+            val setIdx = it.getColumnIndex(COLUMN_LOG_SET_NUMBER)
+            val timeIdx = it.getColumnIndex(COLUMN_LOG_TIMESTAMP)
+
+            while (it.moveToNext()) {
+                val id = if (idIdx != -1) it.getString(idIdx) else ""
+                val fId = if (fIdIdx != -1) it.getString(fIdIdx) else ""
+                val team = if (teamIdx != -1) it.getString(teamIdx) else ""
+                val action = if (actionIdx != -1) it.getString(actionIdx) else ""
+                val t1 = if (t1Idx != -1) it.getInt(t1Idx) else 0
+                val t2 = if (t2Idx != -1) it.getInt(t2Idx) else 0
+                val setNum = if (setIdx != -1) it.getInt(setIdx) else 1
+                val time = if (timeIdx != -1) it.getLong(timeIdx) else 0L
+
+                logs.add(MatchLog(id = id, fixtureId = fId, teamName = team, actionType = action, team1Score = t1, team2Score = t2, setNumber = setNum, timestamp = time))
+            }
+        }
+        return logs
+    }
+
     companion object {
         private const val DATABASE_NAME = "adukalam_relational.db"
-        private const val DATABASE_VERSION = 2
+        private const val DATABASE_VERSION = 3
 
         private const val TABLE_PLAYERS = "players"
         private const val COLUMN_PLAYER_ID = "id"
@@ -359,5 +440,15 @@ class PlayerRepository(context: Context) : SQLiteOpenHelper(context, DATABASE_NA
         private const val COLUMN_FIX_STATUS = "status"
         private const val COLUMN_FIX_RESULT_SCORE = "result_score"
         private const val COLUMN_FIX_WINNER = "winner"
+
+        private const val TABLE_MATCH_LOGS = "match_logs"
+        private const val COLUMN_LOG_ID = "id"
+        private const val COLUMN_LOG_FIXTURE_ID = "fixture_id"
+        private const val COLUMN_LOG_TEAM_NAME = "team_name"
+        private const val COLUMN_LOG_ACTION_TYPE = "action_type"
+        private const val COLUMN_LOG_T1_SCORE = "team1_score"
+        private const val COLUMN_LOG_T2_SCORE = "team2_score"
+        private const val COLUMN_LOG_SET_NUMBER = "set_number"
+        private const val COLUMN_LOG_TIMESTAMP = "timestamp"
     }
 }
