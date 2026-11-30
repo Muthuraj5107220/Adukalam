@@ -8,6 +8,7 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -33,6 +34,8 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.ReceiptLong
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.Sports
+import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.TableChart
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -88,9 +91,13 @@ fun MatchScoringScreen(
     var team1Score by remember { mutableIntStateOf(0) }
     var team2Score by remember { mutableIntStateOf(0) }
     var currentSet by remember { mutableIntStateOf(1) }
+    var servingTeam by remember { mutableStateOf(fixture.team1) }
+    var isTeam1Left by remember { mutableStateOf(true) }
+
     var showPointsTableDialog by remember { mutableStateOf(false) }
     var showFinishDialog by remember { mutableStateOf(false) }
     var showMatchLogDialog by remember { mutableStateOf(false) }
+    var showTossDialog by remember { mutableStateOf(false) }
     var winningTeamCandidate by remember { mutableStateOf("") }
 
     LaunchedEffect(fixture.id) {
@@ -100,6 +107,7 @@ fun MatchScoringScreen(
             team1Score = lastLog.team1Score
             team2Score = lastLog.team2Score
             currentSet = lastLog.setNumber
+            showTossDialog = false
         } else if (!fixture.resultScore.isNullOrBlank()) {
             try {
                 val parts = fixture.resultScore.split("-").map { it.trim().toInt() }
@@ -111,10 +119,12 @@ fun MatchScoringScreen(
                 team1Score = 0
                 team2Score = 0
             }
+            showTossDialog = false
         } else {
             team1Score = 0
             team2Score = 0
             currentSet = 1
+            showTossDialog = true
         }
         showFinishDialog = false
         showPointsTableDialog = false
@@ -123,6 +133,14 @@ fun MatchScoringScreen(
     }
 
     val historyFixtures = allFixtures
+
+    val leftTeamName = if (isTeam1Left) fixture.team1 else fixture.team2
+    val leftScore = if (isTeam1Left) team1Score else team2Score
+    val leftIsServing = leftTeamName == servingTeam
+
+    val rightTeamName = if (!isTeam1Left) fixture.team1 else fixture.team2
+    val rightScore = if (!isTeam1Left) team1Score else team2Score
+    val rightIsServing = rightTeamName == servingTeam
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -152,6 +170,14 @@ fun MatchScoringScreen(
                     }
                 },
                 actions = {
+                    // Swap Courts Button
+                    IconButton(onClick = { isTeam1Left = !isTeam1Left }) {
+                        Icon(
+                            imageVector = Icons.Default.SwapHoriz,
+                            contentDescription = "Swap Courts / Positions",
+                            tint = Color(0xFF15803D)
+                        )
+                    }
                     // Match Log History Button
                     IconButton(onClick = { showMatchLogDialog = true }) {
                         Icon(
@@ -220,44 +246,82 @@ fun MatchScoringScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Live Scoreboard Cards
+            // Live Scoreboard Cards (Left vs Right Positioned)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 TeamScoreCard(
-                    teamName = fixture.team1,
-                    score = team1Score,
+                    teamName = leftTeamName,
+                    score = leftScore,
+                    isServing = leftIsServing,
+                    onToggleServe = {
+                        servingTeam = leftTeamName
+                        onLogPoint(leftTeamName, "Serve Given", team1Score, team2Score, currentSet)
+                    },
                     onIncrement = {
-                        team1Score++
-                        onLogPoint(fixture.team1, "+1 Point", team1Score, team2Score, currentSet)
-                        if ((team1Score >= winPoints || team2Score >= winPoints) && abs(team1Score - team2Score) >= 2) {
-                            winningTeamCandidate = fixture.team1
-                            showFinishDialog = true
+                        if (isTeam1Left) {
+                            team1Score++
+                            servingTeam = fixture.team1
+                            onLogPoint(fixture.team1, "+1 Point", team1Score, team2Score, currentSet)
+                            if ((team1Score >= winPoints || team2Score >= winPoints) && abs(team1Score - team2Score) >= 2) {
+                                winningTeamCandidate = fixture.team1
+                                showFinishDialog = true
+                            }
+                        } else {
+                            team2Score++
+                            servingTeam = fixture.team2
+                            onLogPoint(fixture.team2, "+1 Point", team1Score, team2Score, currentSet)
+                            if ((team1Score >= winPoints || team2Score >= winPoints) && abs(team1Score - team2Score) >= 2) {
+                                winningTeamCandidate = fixture.team2
+                                showFinishDialog = true
+                            }
                         }
                     },
                     onDecrement = {
-                        if (team1Score > 0) {
+                        if (isTeam1Left && team1Score > 0) {
                             team1Score--
                             onLogPoint(fixture.team1, "-1 Point", team1Score, team2Score, currentSet)
+                        } else if (!isTeam1Left && team2Score > 0) {
+                            team2Score--
+                            onLogPoint(fixture.team2, "-1 Point", team1Score, team2Score, currentSet)
                         }
                     },
                     modifier = Modifier.weight(1f)
                 )
 
                 TeamScoreCard(
-                    teamName = fixture.team2,
-                    score = team2Score,
+                    teamName = rightTeamName,
+                    score = rightScore,
+                    isServing = rightIsServing,
+                    onToggleServe = {
+                        servingTeam = rightTeamName
+                        onLogPoint(rightTeamName, "Serve Given", team1Score, team2Score, currentSet)
+                    },
                     onIncrement = {
-                        team2Score++
-                        onLogPoint(fixture.team2, "+1 Point", team1Score, team2Score, currentSet)
-                        if ((team1Score >= winPoints || team2Score >= winPoints) && abs(team1Score - team2Score) >= 2) {
-                            winningTeamCandidate = fixture.team2
-                            showFinishDialog = true
+                        if (!isTeam1Left) {
+                            team1Score++
+                            servingTeam = fixture.team1
+                            onLogPoint(fixture.team1, "+1 Point", team1Score, team2Score, currentSet)
+                            if ((team1Score >= winPoints || team2Score >= winPoints) && abs(team1Score - team2Score) >= 2) {
+                                winningTeamCandidate = fixture.team1
+                                showFinishDialog = true
+                            }
+                        } else {
+                            team2Score++
+                            servingTeam = fixture.team2
+                            onLogPoint(fixture.team2, "+1 Point", team1Score, team2Score, currentSet)
+                            if ((team1Score >= winPoints || team2Score >= winPoints) && abs(team1Score - team2Score) >= 2) {
+                                winningTeamCandidate = fixture.team2
+                                showFinishDialog = true
+                            }
                         }
                     },
                     onDecrement = {
-                        if (team2Score > 0) {
+                        if (!isTeam1Left && team1Score > 0) {
+                            team1Score--
+                            onLogPoint(fixture.team1, "-1 Point", team1Score, team2Score, currentSet)
+                        } else if (isTeam1Left && team2Score > 0) {
                             team2Score--
                             onLogPoint(fixture.team2, "-1 Point", team1Score, team2Score, currentSet)
                         }
@@ -437,6 +501,50 @@ fun MatchScoringScreen(
             }
         }
 
+        // Toss & Serve Dialog at match start
+        if (showTossDialog) {
+            AlertDialog(
+                onDismissRequest = { showTossDialog = false },
+                shape = RoundedCornerShape(20.dp),
+                title = { Text("Match Toss & Serve", fontWeight = FontWeight.Bold, fontSize = 18.sp) },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("Who won the toss and will serve first?", fontSize = 14.sp)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Button(
+                                onClick = {
+                                    servingTeam = fixture.team1
+                                    showTossDialog = false
+                                    onLogPoint(fixture.team1, "Toss Won / Serving First", team1Score, team2Score, currentSet)
+                                },
+                                modifier = Modifier.weight(1f),
+                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF15803D)),
+                                shape = RoundedCornerShape(10.dp)
+                            ) {
+                                Text(fixture.team1, fontWeight = FontWeight.Bold, maxLines = 1)
+                            }
+                            Button(
+                                onClick = {
+                                    servingTeam = fixture.team2
+                                    showTossDialog = false
+                                    onLogPoint(fixture.team2, "Toss Won / Serving First", team1Score, team2Score, currentSet)
+                                },
+                                modifier = Modifier.weight(1f),
+                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF15803D)),
+                                shape = RoundedCornerShape(10.dp)
+                            ) {
+                                Text(fixture.team2, fontWeight = FontWeight.Bold, maxLines = 1)
+                            }
+                        }
+                    }
+                },
+                confirmButton = {}
+            )
+        }
+
         // Tournament Points Table Dialog
         if (showPointsTableDialog) {
             TournamentPointsTableDialog(
@@ -573,10 +681,16 @@ private fun winningTeamComponent(t1: Int, t2: Int, name1: String, name2: String)
 private fun TeamScoreCard(
     teamName: String,
     score: Int,
+    isServing: Boolean,
+    onToggleServe: () -> Unit,
     onIncrement: () -> Unit,
     onDecrement: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    var activeServerIndex by remember { mutableIntStateOf(0) }
+    val isDoubles = teamName.contains("&")
+    val players = if (isDoubles) teamName.split("&").map { it.trim() } else emptyList()
+
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
@@ -592,16 +706,78 @@ private fun TeamScoreCard(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceBetween
         ) {
-            Text(
-                text = teamName,
-                fontSize = 17.sp,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
-                textAlign = TextAlign.Center,
-                maxLines = 1
-            )
+            // Serve Indicator & Team Name
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable {
+                        if (isServing && isDoubles && players.isNotEmpty()) {
+                            activeServerIndex = (activeServerIndex + 1) % players.size
+                        }
+                        onToggleServe()
+                    }
+                    .padding(vertical = 2.dp)
+            ) {
+                if (isServing) {
+                    val activeServerName = if (players.size >= 2) players[activeServerIndex % players.size] else teamName
+                    val courtPosition = if (score % 2 == 0) "Right Court (Even)" else "Left Court (Odd)"
 
-            Spacer(modifier = Modifier.height(16.dp))
+                    Surface(
+                        color = Color(0xFF15803D).copy(alpha = 0.15f),
+                        shape = RoundedCornerShape(8.dp)
+                    ) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Sports,
+                                    contentDescription = "Serving",
+                                    tint = Color(0xFF15803D),
+                                    modifier = Modifier.size(12.dp)
+                                )
+                                Text(
+                                    text = if (isDoubles) "Serving: $activeServerName" else "Serving",
+                                    color = Color(0xFF15803D),
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                            Text(
+                                text = courtPosition,
+                                color = Color(0xFF166534),
+                                fontSize = 9.sp,
+                                fontWeight = FontWeight.Medium
+                            )
+                        }
+                    }
+                } else {
+                    Spacer(modifier = Modifier.height(28.dp))
+                }
+
+                Spacer(modifier = Modifier.height(6.dp))
+
+                Text(
+                    text = teamName,
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1
+                )
+                Text(
+                    text = if (isDoubles) "(Tap to switch server/court)" else "(Tap to switch serve)",
+                    fontSize = 10.sp,
+                    color = MaterialTheme.colorScheme.outline
+                )
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
 
             Box(
                 modifier = Modifier
