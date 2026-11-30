@@ -147,7 +147,12 @@ fun HomeScreen(
                     onTabSelected = { selectedTab = it },
                     onInitializeTournamentClick = {
                         if (activeTournament != null) {
-                            showFixturesScreen = true
+                            val currentMatch = activeTournament.fixtures.find { it.status == FixtureStatus.IN_PROGRESS || it.status == FixtureStatus.UPCOMING }
+                            if (currentMatch != null) {
+                                activeMatchFixture = currentMatch
+                            } else {
+                                showFixturesScreen = true
+                            }
                         } else {
                             tournamentSetupStep = 1
                             showTournamentScreen = true
@@ -169,7 +174,14 @@ fun HomeScreen(
                     if (activeTournament != null) {
                         OngoingTournamentCard(
                             tournament = activeTournament,
-                            onViewFixtures = { showFixturesScreen = true },
+                            onViewFixtures = {
+                                val currentMatch = activeTournament.fixtures.find { it.status == FixtureStatus.IN_PROGRESS || it.status == FixtureStatus.UPCOMING }
+                                if (currentMatch != null) {
+                                    activeMatchFixture = currentMatch
+                                } else {
+                                    showFixturesScreen = true
+                                }
+                            },
                             onClearTournament = onClearTournament
                         )
                     } else {
