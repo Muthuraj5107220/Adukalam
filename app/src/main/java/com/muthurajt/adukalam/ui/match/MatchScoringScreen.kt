@@ -94,6 +94,9 @@ fun MatchScoringScreen(
     var servingTeam by remember { mutableStateOf(fixture.team1) }
     var isTeam1Left by remember { mutableStateOf(true) }
 
+    var team1ServerIndex by remember { mutableIntStateOf(0) }
+    var team2ServerIndex by remember { mutableIntStateOf(0) }
+
     var showPointsTableDialog by remember { mutableStateOf(false) }
     var showFinishDialog by remember { mutableStateOf(false) }
     var showMatchLogDialog by remember { mutableStateOf(false) }
@@ -137,10 +140,12 @@ fun MatchScoringScreen(
     val leftTeamName = if (isTeam1Left) fixture.team1 else fixture.team2
     val leftScore = if (isTeam1Left) team1Score else team2Score
     val leftIsServing = leftTeamName == servingTeam
+    val leftServerIndex = if (isTeam1Left) team1ServerIndex else team2ServerIndex
 
     val rightTeamName = if (!isTeam1Left) fixture.team1 else fixture.team2
     val rightScore = if (!isTeam1Left) team1Score else team2Score
     val rightIsServing = rightTeamName == servingTeam
+    val rightServerIndex = if (!isTeam1Left) team1ServerIndex else team2ServerIndex
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -151,12 +156,12 @@ fun MatchScoringScreen(
                         Text(
                             text = "${fixture.team1} vs ${fixture.team2}",
                             fontWeight = FontWeight.Bold,
-                            fontSize = 17.sp,
+                            fontSize = 16.sp,
                             maxLines = 1
                         )
                         Text(
                             text = "${fixture.roundName} • Set $currentSet of $bestOfSets • Target: $winPoints Pts",
-                            fontSize = 12.sp,
+                            fontSize = 11.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -209,7 +214,7 @@ fun MatchScoringScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(16.dp)
+                        .padding(horizontal = 12.dp, vertical = 8.dp)
                 ) {
                     Button(
                         onClick = {
@@ -222,15 +227,15 @@ fun MatchScoringScreen(
                         },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(52.dp),
+                            .height(44.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = Color(0xFF15803D)
                         ),
-                        shape = RoundedCornerShape(14.dp)
+                        shape = RoundedCornerShape(12.dp)
                     ) {
                         Text(
                             text = "Finish Set / Match",
-                            fontSize = 16.sp,
+                            fontSize = 15.sp,
                             fontWeight = FontWeight.Bold
                         )
                     }
@@ -242,27 +247,41 @@ fun MatchScoringScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             // Live Scoreboard Cards (Left vs Right Positioned)
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(14.dp)
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 TeamScoreCard(
                     teamName = leftTeamName,
                     score = leftScore,
                     isServing = leftIsServing,
+                    serverIndex = leftServerIndex,
                     onToggleServe = {
-                        servingTeam = leftTeamName
-                        onLogPoint(leftTeamName, "Serve Given", team1Score, team2Score, currentSet)
+                        if (isTeam1Left) {
+                            if (leftIsServing && leftTeamName.contains("&")) {
+                                team1ServerIndex = (team1ServerIndex + 1) % 2
+                            }
+                            servingTeam = fixture.team1
+                        } else {
+                            if (leftIsServing && leftTeamName.contains("&")) {
+                                team2ServerIndex = (team2ServerIndex + 1) % 2
+                            }
+                            servingTeam = fixture.team2
+                        }
+                        onLogPoint(leftTeamName, "Serve Switched", team1Score, team2Score, currentSet)
                     },
                     onIncrement = {
                         if (isTeam1Left) {
                             team1Score++
-                            servingTeam = fixture.team1
+                            if (servingTeam != fixture.team1) {
+                                servingTeam = fixture.team1
+                                team1ServerIndex = if (team1Score % 2 == 0) 0 else 1
+                            }
                             onLogPoint(fixture.team1, "+1 Point", team1Score, team2Score, currentSet)
                             if ((team1Score >= winPoints || team2Score >= winPoints) && abs(team1Score - team2Score) >= 2) {
                                 winningTeamCandidate = fixture.team1
@@ -270,7 +289,10 @@ fun MatchScoringScreen(
                             }
                         } else {
                             team2Score++
-                            servingTeam = fixture.team2
+                            if (servingTeam != fixture.team2) {
+                                servingTeam = fixture.team2
+                                team2ServerIndex = if (team2Score % 2 == 0) 0 else 1
+                            }
                             onLogPoint(fixture.team2, "+1 Point", team1Score, team2Score, currentSet)
                             if ((team1Score >= winPoints || team2Score >= winPoints) && abs(team1Score - team2Score) >= 2) {
                                 winningTeamCandidate = fixture.team2
@@ -294,14 +316,28 @@ fun MatchScoringScreen(
                     teamName = rightTeamName,
                     score = rightScore,
                     isServing = rightIsServing,
+                    serverIndex = rightServerIndex,
                     onToggleServe = {
-                        servingTeam = rightTeamName
-                        onLogPoint(rightTeamName, "Serve Given", team1Score, team2Score, currentSet)
+                        if (!isTeam1Left) {
+                            if (rightIsServing && rightTeamName.contains("&")) {
+                                team1ServerIndex = (team1ServerIndex + 1) % 2
+                            }
+                            servingTeam = fixture.team1
+                        } else {
+                            if (rightIsServing && rightTeamName.contains("&")) {
+                                team2ServerIndex = (team2ServerIndex + 1) % 2
+                            }
+                            servingTeam = fixture.team2
+                        }
+                        onLogPoint(rightTeamName, "Serve Switched", team1Score, team2Score, currentSet)
                     },
                     onIncrement = {
                         if (!isTeam1Left) {
                             team1Score++
-                            servingTeam = fixture.team1
+                            if (servingTeam != fixture.team1) {
+                                servingTeam = fixture.team1
+                                team1ServerIndex = if (team1Score % 2 == 0) 0 else 1
+                            }
                             onLogPoint(fixture.team1, "+1 Point", team1Score, team2Score, currentSet)
                             if ((team1Score >= winPoints || team2Score >= winPoints) && abs(team1Score - team2Score) >= 2) {
                                 winningTeamCandidate = fixture.team1
@@ -309,7 +345,10 @@ fun MatchScoringScreen(
                             }
                         } else {
                             team2Score++
-                            servingTeam = fixture.team2
+                            if (servingTeam != fixture.team2) {
+                                servingTeam = fixture.team2
+                                team2ServerIndex = if (team2Score % 2 == 0) 0 else 1
+                            }
                             onLogPoint(fixture.team2, "+1 Point", team1Score, team2Score, currentSet)
                             if ((team1Score >= winPoints || team2Score >= winPoints) && abs(team1Score - team2Score) >= 2) {
                                 winningTeamCandidate = fixture.team2
@@ -332,12 +371,11 @@ fun MatchScoringScreen(
 
             // Redesigned Match History Section
             if (historyFixtures.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(4.dp))
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -351,7 +389,7 @@ fun MatchScoringScreen(
                         )
                         Text(
                             text = "Tournament Match History (${historyFixtures.size})",
-                            fontSize = 14.sp,
+                            fontSize = 13.sp,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
                         )
@@ -361,7 +399,7 @@ fun MatchScoringScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f),
-                        shape = RoundedCornerShape(16.dp),
+                        shape = RoundedCornerShape(14.dp),
                         colors = CardDefaults.cardColors(
                             containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
                         )
@@ -369,8 +407,8 @@ fun MatchScoringScreen(
                         LazyColumn(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(10.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                                .padding(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             items(historyFixtures, key = { it.id }) { histFixture ->
                                 val isCurrent = histFixture.id == fixture.id
@@ -378,19 +416,19 @@ fun MatchScoringScreen(
 
                                 Surface(
                                     color = if (isCurrent) Color(0xFF15803D).copy(alpha = 0.12f) else MaterialTheme.colorScheme.surface,
-                                    shape = RoundedCornerShape(12.dp),
+                                    shape = RoundedCornerShape(10.dp),
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .then(
-                                            if (isCurrent) Modifier.border(1.5.dp, Color(0xFF15803D), RoundedCornerShape(12.dp))
+                                            if (isCurrent) Modifier.border(1.5.dp, Color(0xFF15803D), RoundedCornerShape(10.dp))
                                             else Modifier
                                         )
                                 ) {
                                     Column(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .padding(12.dp),
-                                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                                            .padding(10.dp),
+                                        verticalArrangement = Arrangement.spacedBy(4.dp)
                                     ) {
                                         // Top row: Round Badge & Status Badge
                                         Row(
@@ -407,7 +445,7 @@ fun MatchScoringScreen(
                                                     color = Color(0xFF15803D),
                                                     fontSize = 11.sp,
                                                     fontWeight = FontWeight.Bold,
-                                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                                                 )
                                             }
 
@@ -420,7 +458,7 @@ fun MatchScoringScreen(
                                                 shape = RoundedCornerShape(6.dp)
                                             ) {
                                                 Row(
-                                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
                                                     verticalAlignment = Alignment.CenterVertically,
                                                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                                                 ) {
@@ -456,21 +494,21 @@ fun MatchScoringScreen(
                                         ) {
                                             Text(
                                                 text = histFixture.team1,
-                                                fontSize = 14.sp,
+                                                fontSize = 13.sp,
                                                 fontWeight = if (isCurrent) FontWeight.ExtraBold else FontWeight.Bold,
                                                 color = if (isCurrent) Color(0xFF15803D) else MaterialTheme.colorScheme.onSurface,
                                                 modifier = Modifier.weight(1f)
                                             )
                                             Text(
                                                 text = "vs",
-                                                fontSize = 12.sp,
+                                                fontSize = 11.sp,
                                                 fontWeight = FontWeight.Medium,
                                                 color = MaterialTheme.colorScheme.outline,
-                                                modifier = Modifier.padding(horizontal = 8.dp)
+                                                modifier = Modifier.padding(horizontal = 6.dp)
                                             )
                                             Text(
                                                 text = histFixture.team2,
-                                                fontSize = 14.sp,
+                                                fontSize = 13.sp,
                                                 fontWeight = FontWeight.Bold,
                                                 color = MaterialTheme.colorScheme.onSurface,
                                                 modifier = Modifier.weight(1f),
@@ -486,7 +524,7 @@ fun MatchScoringScreen(
                                             ) {
                                                 Text(
                                                     text = "Final Score: ${histFixture.resultScore}",
-                                                    fontSize = 12.sp,
+                                                    fontSize = 11.sp,
                                                     fontWeight = FontWeight.Bold,
                                                     color = Color(0xFF166534)
                                                 )
@@ -682,18 +720,18 @@ private fun TeamScoreCard(
     teamName: String,
     score: Int,
     isServing: Boolean,
+    serverIndex: Int,
     onToggleServe: () -> Unit,
     onIncrement: () -> Unit,
     onDecrement: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var activeServerIndex by remember { mutableIntStateOf(0) }
     val isDoubles = teamName.contains("&")
     val players = if (isDoubles) teamName.split("&").map { it.trim() } else emptyList()
 
     Card(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
         ),
@@ -702,86 +740,64 @@ private fun TeamScoreCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
+                .padding(10.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.SpaceBetween
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            // Serve Indicator & Team Name
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable {
-                        if (isServing && isDoubles && players.isNotEmpty()) {
-                            activeServerIndex = (activeServerIndex + 1) % players.size
-                        }
-                        onToggleServe()
-                    }
-                    .padding(vertical = 2.dp)
-            ) {
-                if (isServing) {
-                    val activeServerName = if (players.size >= 2) players[activeServerIndex % players.size] else teamName
-                    val courtPosition = if (score % 2 == 0) "Right Court (Even)" else "Left Court (Odd)"
+            // Team Name
+            Text(
+                text = teamName,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center,
+                maxLines = 1
+            )
 
-                    Surface(
-                        color = Color(0xFF15803D).copy(alpha = 0.15f),
-                        shape = RoundedCornerShape(8.dp)
-                    ) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Sports,
-                                    contentDescription = "Serving",
-                                    tint = Color(0xFF15803D),
-                                    modifier = Modifier.size(12.dp)
-                                )
-                                Text(
-                                    text = if (isDoubles) "Serving: $activeServerName" else "Serving",
-                                    color = Color(0xFF15803D),
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
-                            Text(
-                                text = courtPosition,
-                                color = Color(0xFF166534),
-                                fontSize = 9.sp,
-                                fontWeight = FontWeight.Medium
-                            )
-                        }
-                    }
-                } else {
-                    Spacer(modifier = Modifier.height(28.dp))
-                }
-
-                Spacer(modifier = Modifier.height(6.dp))
-
-                Text(
-                    text = teamName,
-                    fontSize = 17.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    textAlign = TextAlign.Center,
-                    maxLines = 1
-                )
-                Text(
-                    text = if (isDoubles) "(Tap to switch server/court)" else "(Tap to switch serve)",
-                    fontSize = 10.sp,
-                    color = MaterialTheme.colorScheme.outline
-                )
-            }
-
-            Spacer(modifier = Modifier.height(12.dp))
-
+            // Sleek Serve Chip (Fixed height container for strict visual symmetry)
             Box(
                 modifier = Modifier
-                    .size(100.dp)
+                    .fillMaxWidth()
+                    .height(26.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                val activeServerName = if (isDoubles && players.size >= 2) players[serverIndex % players.size] else teamName
+                val courtText = if (score % 2 == 0) "Right Court" else "Left Court"
+
+                Surface(
+                    color = if (isServing) Color(0xFF15803D) else MaterialTheme.colorScheme.surfaceVariant,
+                    contentColor = if (isServing) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier.clickable { onToggleServe() }
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Sports,
+                            contentDescription = null,
+                            tint = if (isServing) Color.White else MaterialTheme.colorScheme.outline,
+                            modifier = Modifier.size(11.dp)
+                        )
+                        Text(
+                            text = if (isServing) {
+                                if (isDoubles) "$activeServerName ($courtText)" else courtText
+                            } else {
+                                "Tap to Serve"
+                            },
+                            fontSize = 10.sp,
+                            fontWeight = if (isServing) FontWeight.Bold else FontWeight.Medium
+                        )
+                    }
+                }
+            }
+
+            // Big Score Circle
+            Box(
+                modifier = Modifier
+                    .size(80.dp)
                     .clip(CircleShape)
                     .background(Color(0xFF15803D).copy(alpha = 0.12f)),
                 contentAlignment = Alignment.Center
@@ -801,47 +817,46 @@ private fun TeamScoreCard(
                 ) { targetScore ->
                     Text(
                         text = "$targetScore",
-                        fontSize = 48.sp,
+                        fontSize = 38.sp,
                         fontWeight = FontWeight.Bold,
                         color = Color(0xFF15803D)
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
-
+            // Increment / Decrement Buttons
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Button(
                     onClick = onDecrement,
                     modifier = Modifier
                         .weight(1f)
-                        .height(44.dp),
+                        .height(38.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.errorContainer,
                         contentColor = MaterialTheme.colorScheme.onErrorContainer
                     ),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(10.dp),
                     contentPadding = PaddingValues(0.dp)
                 ) {
-                    Icon(imageVector = Icons.Default.Remove, contentDescription = "Decrease")
+                    Icon(imageVector = Icons.Default.Remove, contentDescription = "Decrease", modifier = Modifier.size(18.dp))
                 }
 
                 Button(
                     onClick = onIncrement,
                     modifier = Modifier
                         .weight(1f)
-                        .height(44.dp),
+                        .height(38.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = Color(0xFF15803D),
                         contentColor = Color.White
                     ),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(10.dp),
                     contentPadding = PaddingValues(0.dp)
                 ) {
-                    Icon(imageVector = Icons.Default.Add, contentDescription = "Increase")
+                    Icon(imageVector = Icons.Default.Add, contentDescription = "Increase", modifier = Modifier.size(18.dp))
                 }
             }
         }
