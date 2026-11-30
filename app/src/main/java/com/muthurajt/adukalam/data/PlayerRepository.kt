@@ -103,10 +103,20 @@ class PlayerRepository(context: Context) : SQLiteOpenHelper(context, DATABASE_NA
         """.trimIndent()
         db.execSQL(createMatchLogsTable)
 
-        // Insert default initial players
+        // Insert default initial players including 10 with Tamil names
         val defaultPlayers = listOf(
             Player(name = "Rahul Sharma", dob = "15/08/1998", isActive = true),
-            Player(name = "Vikas Kumar", dob = "22/03/2000", isActive = true)
+            Player(name = "Vikas Kumar", dob = "22/03/2000", isActive = true),
+            Player(name = "Karthikeyan", dob = "12/04/1995", isActive = true),
+            Player(name = "Murugan", dob = "05/11/1997", isActive = true),
+            Player(name = "Senthil Kumar", dob = "19/02/1994", isActive = true),
+            Player(name = "Saravanan", dob = "30/07/1996", isActive = true),
+            Player(name = "Elango", dob = "14/09/1999", isActive = true),
+            Player(name = "Kumaran", dob = "03/01/1995", isActive = true),
+            Player(name = "Manickam", dob = "18/06/1997", isActive = true),
+            Player(name = "Arivazhagan", dob = "25/10/1993", isActive = true),
+            Player(name = "Pugazhenthi", dob = "08/12/1998", isActive = true),
+            Player(name = "Senthil Nathan", dob = "11/05/1996", isActive = true)
         )
         for (player in defaultPlayers) {
             val values = ContentValues().apply {
@@ -410,7 +420,7 @@ class PlayerRepository(context: Context) : SQLiteOpenHelper(context, DATABASE_NA
 
     companion object {
         private const val DATABASE_NAME = "adukalam_relational.db"
-        private const val DATABASE_VERSION = 3
+        private const val DATABASE_VERSION = 4
 
         private const val TABLE_PLAYERS = "players"
         private const val COLUMN_PLAYER_ID = "id"
