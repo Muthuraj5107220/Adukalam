@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.sp
 
 @Composable
 fun MatchBannerCard(
+    onStartMatchClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Card(
@@ -67,7 +68,7 @@ fun MatchBannerCard(
             Spacer(modifier = Modifier.height(16.dp))
 
             Button(
-                onClick = { /* Future match flow */ },
+                onClick = onStartMatchClick,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = Color.White,
                     contentColor = Color(0xFF15803D)

@@ -19,11 +19,13 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.muthurajt.adukalam.data.SavedTournament
 import com.muthurajt.adukalam.data.model.Fixture
+import com.muthurajt.adukalam.data.model.FixtureStatus
 import com.muthurajt.adukalam.data.model.Player
 import com.muthurajt.adukalam.ui.home.components.AppSettingsDemoCard
 import com.muthurajt.adukalam.ui.home.components.HomeBottomNavigation
 import com.muthurajt.adukalam.ui.home.components.HomeTopBar
 import com.muthurajt.adukalam.ui.home.components.MatchBannerCard
+import com.muthurajt.adukalam.ui.home.components.OngoingTournamentCard
 import com.muthurajt.adukalam.ui.home.components.PlayersRosterCard
 import com.muthurajt.adukalam.ui.match.FixtureGenerator
 import com.muthurajt.adukalam.ui.match.MatchScoringScreen
@@ -51,6 +53,7 @@ fun HomeScreen(
     var selectedTab by remember { mutableIntStateOf(0) }
     var showAddPlayerDialog by remember { mutableStateOf(false) }
     var showTournamentScreen by remember { mutableStateOf(false) }
+    var showFixturesScreen by remember { mutableStateOf(false) }
     var tournamentSetupStep by remember { mutableIntStateOf(1) }
     var activeMatchFixture by remember { mutableStateOf<Fixture?>(null) }
     var playerToEdit by remember { mutableStateOf<Player?>(null) }
@@ -71,20 +74,22 @@ fun HomeScreen(
             onBackClick = { activeMatchFixture = null },
             onMatchCompleted = { winner, score ->
                 val updatedFixture = fixture.copy(
-                    status = com.muthurajt.adukalam.data.model.FixtureStatus.COMPLETED,
+                    status = FixtureStatus.COMPLETED,
                     resultScore = score,
                     winner = winner
                 )
                 onUpdateFixture(updatedFixture)
 
-                // Find updated fixtures list from activeTournament
                 val currentFixtures = tourney.fixtures.map { if (it.id == updatedFixture.id) updatedFixture else it }
-                val nextMatch = currentFixtures.find { it.status == com.muthurajt.adukalam.data.model.FixtureStatus.UPCOMING }
+                val nextMatch = currentFixtures.find { it.status == FixtureStatus.UPCOMING }
                 activeMatchFixture = nextMatch
+                if (nextMatch == null) {
+                    showFixturesScreen = true
+                }
             },
             modifier = modifier
         )
-    } else if (activeTournament != null) {
+    } else if (showFixturesScreen && activeTournament != null) {
         TournamentFixturesScreen(
             fixtures = activeTournament.fixtures,
             matchFormat = activeTournament.format,
@@ -92,9 +97,7 @@ fun HomeScreen(
             winPoints = activeTournament.winPoints,
             bestOfSets = activeTournament.bestOfSets,
             onBackClick = {
-                onClearTournament()
-                tournamentSetupStep = 2
-                showTournamentScreen = true
+                showFixturesScreen = false
             },
             onStartMatchClick = { fixture ->
                 activeMatchFixture = fixture
@@ -136,8 +139,12 @@ fun HomeScreen(
                     selectedTab = selectedTab,
                     onTabSelected = { selectedTab = it },
                     onInitializeTournamentClick = {
-                        tournamentSetupStep = 1
-                        showTournamentScreen = true
+                        if (activeTournament != null) {
+                            showFixturesScreen = true
+                        } else {
+                            tournamentSetupStep = 1
+                            showTournamentScreen = true
+                        }
                     }
                 )
             }
@@ -152,7 +159,20 @@ fun HomeScreen(
                         .padding(20.dp),
                     verticalArrangement = Arrangement.spacedBy(20.dp)
                 ) {
-                    MatchBannerCard()
+                    if (activeTournament != null) {
+                        OngoingTournamentCard(
+                            tournament = activeTournament,
+                            onViewFixtures = { showFixturesScreen = true },
+                            onClearTournament = onClearTournament
+                        )
+                    } else {
+                        MatchBannerCard(
+                            onStartMatchClick = {
+                                tournamentSetupStep = 1
+                                showTournamentScreen = true
+                            }
+                        )
+                    }
 
                     PlayersRosterCard(
                         totalPlayers = players.size,
