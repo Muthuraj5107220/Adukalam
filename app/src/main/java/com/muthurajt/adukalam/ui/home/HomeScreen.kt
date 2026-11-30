@@ -32,13 +32,17 @@ import com.muthurajt.adukalam.ui.match.TournamentFixturesScreen
 import com.muthurajt.adukalam.ui.match.TournamentSetupScreen
 import com.muthurajt.adukalam.ui.players.AddPlayerDialog
 import com.muthurajt.adukalam.ui.players.PlayersScreen
+import com.muthurajt.adukalam.ui.settings.SettingsScreen
 import com.muthurajt.adukalam.ui.theme.AdukalamTheme
+import com.muthurajt.adukalam.ui.theme.AppTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     players: List<Player>,
     activeTournament: SavedTournament?,
+    currentTheme: AppTheme,
+    onThemeSelected: (AppTheme) -> Unit,
     onAddPlayer: (Player) -> Unit,
     onUpdatePlayer: (Player) -> Unit,
     onTogglePlayerStatus: (String) -> Unit,
@@ -161,48 +165,60 @@ fun HomeScreen(
                 )
             }
         ) { innerPadding ->
-            if (selectedTab == 0) {
-                // Home Dashboard
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding)
-                        .verticalScroll(rememberScrollState())
-                        .padding(20.dp),
-                    verticalArrangement = Arrangement.spacedBy(20.dp)
-                ) {
-                    if (activeTournament != null) {
-                        OngoingTournamentCard(
-                            tournament = activeTournament,
-                            onViewFixtures = {
-                                val currentMatch = activeTournament.fixtures.find { it.status == FixtureStatus.IN_PROGRESS || it.status == FixtureStatus.UPCOMING }
-                                if (currentMatch != null) {
-                                    activeMatchFixture = currentMatch
-                                } else {
-                                    showFixturesScreen = true
+            when (selectedTab) {
+                0 -> {
+                    // Home Dashboard
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(innerPadding)
+                            .verticalScroll(rememberScrollState())
+                            .padding(20.dp),
+                        verticalArrangement = Arrangement.spacedBy(20.dp)
+                    ) {
+                        if (activeTournament != null) {
+                            OngoingTournamentCard(
+                                tournament = activeTournament,
+                                onViewFixtures = {
+                                    val currentMatch = activeTournament.fixtures.find { it.status == FixtureStatus.IN_PROGRESS || it.status == FixtureStatus.UPCOMING }
+                                    if (currentMatch != null) {
+                                        activeMatchFixture = currentMatch
+                                    } else {
+                                        showFixturesScreen = true
+                                    }
+                                },
+                                onClearTournament = onClearTournament
+                            )
+                        } else {
+                            MatchBannerCard(
+                                onStartMatchClick = {
+                                    tournamentSetupStep = 1
+                                    showTournamentScreen = true
                                 }
-                            },
-                            onClearTournament = onClearTournament
-                        )
-                    } else {
-                        MatchBannerCard(
-                            onStartMatchClick = {
-                                tournamentSetupStep = 1
-                                showTournamentScreen = true
-                            }
-                        )
+                            )
+                        }
                     }
                 }
-            } else {
-                // Players Screen Tab
-                PlayersScreen(
-                    players = players,
-                    onAddPlayerClick = { showAddPlayerDialog = true },
-                    onEditPlayerClick = { playerToEdit = it },
-                    onTogglePlayerStatus = onTogglePlayerStatus,
-                    onDeletePlayer = onDeletePlayer,
-                    modifier = Modifier.padding(innerPadding)
-                )
+                1 -> {
+                    // Players Screen Tab
+                    PlayersScreen(
+                        players = players,
+                        onAddPlayerClick = { showAddPlayerDialog = true },
+                        onEditPlayerClick = { playerToEdit = it },
+                        onTogglePlayerStatus = onTogglePlayerStatus,
+                        onDeletePlayer = onDeletePlayer,
+                        modifier = Modifier.padding(innerPadding)
+                    )
+                }
+                2 -> {
+                    // Settings Screen Tab
+                    SettingsScreen(
+                        currentTheme = currentTheme,
+                        onThemeSelected = onThemeSelected,
+                        onResetWelcomeClick = onResetWelcomeClick,
+                        modifier = Modifier.padding(innerPadding)
+                    )
+                }
             }
 
             // Add / Edit Player Dialog
@@ -238,6 +254,8 @@ fun HomeScreenPreview() {
                 Player(name = "Vikas Kumar", dob = "20/11/1998", isActive = true)
             ),
             activeTournament = null,
+            currentTheme = AppTheme.SYSTEM,
+            onThemeSelected = {},
             onAddPlayer = {},
             onUpdatePlayer = {},
             onTogglePlayerStatus = {},

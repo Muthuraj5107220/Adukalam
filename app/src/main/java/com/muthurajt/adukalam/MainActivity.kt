@@ -20,7 +20,9 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            AdukalamTheme {
+            val appTheme by viewModel.appTheme.collectAsState()
+
+            AdukalamTheme(appTheme = appTheme) {
                 val isWelcomeCompleted by viewModel.isWelcomeCompleted.collectAsState()
                 val players by viewModel.players.collectAsState()
                 val activeTournament by viewModel.activeTournament.collectAsState()
@@ -29,6 +31,8 @@ class MainActivity : ComponentActivity() {
                     HomeScreen(
                         players = players,
                         activeTournament = activeTournament,
+                        currentTheme = appTheme,
+                        onThemeSelected = { viewModel.setAppTheme(it) },
                         onAddPlayer = { viewModel.addPlayer(it) },
                         onUpdatePlayer = { viewModel.updatePlayer(it) },
                         onTogglePlayerStatus = { viewModel.togglePlayerStatus(it) },

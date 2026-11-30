@@ -8,6 +8,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -33,7 +34,7 @@ fun HomeBottomNavigation(
         containerColor = MaterialTheme.colorScheme.surface,
         tonalElevation = 8.dp
     ) {
-        // Home Tab
+        // Home Tab (0)
         NavigationBarItem(
             selected = selectedTab == 0,
             onClick = { onTabSelected(0) },
@@ -72,12 +73,24 @@ fun HomeBottomNavigation(
             )
         )
 
-        // Players Tab
+        // Players Tab (1)
         NavigationBarItem(
             selected = selectedTab == 1,
             onClick = { onTabSelected(1) },
             icon = { Icon(Icons.Default.Group, contentDescription = "Players") },
             label = { Text("Players") },
+            colors = NavigationBarItemDefaults.colors(
+                selectedIconColor = Color(0xFF15803D),
+                indicatorColor = Color(0xFF15803D).copy(alpha = 0.15f)
+            )
+        )
+
+        // Settings Tab (2)
+        NavigationBarItem(
+            selected = selectedTab == 2,
+            onClick = { onTabSelected(2) },
+            icon = { Icon(Icons.Default.Settings, contentDescription = "Settings") },
+            label = { Text("Settings") },
             colors = NavigationBarItemDefaults.colors(
                 selectedIconColor = Color(0xFF15803D),
                 indicatorColor = Color(0xFF15803D).copy(alpha = 0.15f)

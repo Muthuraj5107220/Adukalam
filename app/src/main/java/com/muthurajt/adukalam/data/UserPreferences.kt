@@ -13,6 +13,12 @@ class UserPreferences(context: Context) {
             prefs.edit().putBoolean(KEY_WELCOME_COMPLETED, value).apply()
         }
 
+    var appTheme: String
+        get() = prefs.getString(KEY_APP_THEME, "SYSTEM") ?: "SYSTEM"
+        set(value) {
+            prefs.edit().putString(KEY_APP_THEME, value).apply()
+        }
+
     fun clear() {
         prefs.edit().clear().apply()
     }
@@ -20,5 +26,6 @@ class UserPreferences(context: Context) {
     companion object {
         private const val PREFS_NAME = "adukalam_user_prefs"
         private const val KEY_WELCOME_COMPLETED = "welcome_completed"
+        private const val KEY_APP_THEME = "app_theme"
     }
 }

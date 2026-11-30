@@ -8,6 +8,7 @@ import com.muthurajt.adukalam.data.SavedTournament
 import com.muthurajt.adukalam.data.UserPreferences
 import com.muthurajt.adukalam.data.model.Fixture
 import com.muthurajt.adukalam.data.model.Player
+import com.muthurajt.adukalam.ui.theme.AppTheme
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -25,6 +26,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _activeTournament = MutableStateFlow<SavedTournament?>(playerRepository.getActiveTournament())
     val activeTournament: StateFlow<SavedTournament?> = _activeTournament.asStateFlow()
 
+    private val _appTheme = MutableStateFlow(
+        try { AppTheme.valueOf(preferences.appTheme) } catch (_: Exception) { AppTheme.SYSTEM }
+    )
+    val appTheme: StateFlow<AppTheme> = _appTheme.asStateFlow()
+
     fun completeWelcome() {
         preferences.isWelcomeCompleted = true
         _isWelcomeCompleted.value = true
@@ -35,6 +41,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _isWelcomeCompleted.value = false
         playerRepository.clearActiveTournament()
         _activeTournament.value = null
+    }
+
+    fun setAppTheme(theme: AppTheme) {
+        preferences.appTheme = theme.name
+        _appTheme.value = theme
     }
 
     fun addPlayer(player: Player) {
