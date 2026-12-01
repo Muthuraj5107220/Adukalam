@@ -26,14 +26,12 @@ class MainActivity : ComponentActivity() {
                 val isWelcomeCompleted by viewModel.isWelcomeCompleted.collectAsState()
                 val players by viewModel.players.collectAsState()
                 val activeTournament by viewModel.activeTournament.collectAsState()
-                val p2pNetworkState by viewModel.p2pNetworkState.collectAsState()
 
                 if (isWelcomeCompleted) {
                     HomeScreen(
                         players = players,
                         activeTournament = activeTournament,
                         currentTheme = appTheme,
-                        p2pNetworkState = p2pNetworkState,
                         onThemeSelected = { viewModel.setAppTheme(it) },
                         onAddPlayer = { viewModel.addPlayer(it) },
                         onUpdatePlayer = { viewModel.updatePlayer(it) },
@@ -54,13 +52,7 @@ class MainActivity : ComponentActivity() {
                         getFixtureLogs = { fixtureId ->
                             viewModel.getLogsForFixture(fixtureId)
                         },
-                        onResetWelcomeClick = { viewModel.resetWelcome() },
-                        onCreateOrJoinOnlineRoom = { roomCode ->
-                            viewModel.createOrJoinOnlineRoom(roomCode)
-                        },
-                        onLeaveOnlineRoom = {
-                            viewModel.leaveOnlineRoom()
-                        }
+                        onResetWelcomeClick = { viewModel.resetWelcome() }
                     )
                 } else {
                     WelcomeScreen(

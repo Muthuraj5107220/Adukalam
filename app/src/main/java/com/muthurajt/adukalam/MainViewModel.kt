@@ -9,9 +9,6 @@ import com.muthurajt.adukalam.data.SavedTournament
 import com.muthurajt.adukalam.data.UserPreferences
 import com.muthurajt.adukalam.data.model.Fixture
 import com.muthurajt.adukalam.data.model.Player
-import com.muthurajt.adukalam.data.p2p.P2PNetworkManager
-import com.muthurajt.adukalam.data.p2p.P2PNetworkState
-import com.muthurajt.adukalam.data.p2p.P2PSyncEngine
 import com.muthurajt.adukalam.ui.theme.AppTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,27 +21,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val preferences = UserPreferences(application)
     private val playerRepository = PlayerRepository(application)
 
-    val p2pNetworkManager = P2PNetworkManager(viewModelScope)
-    val p2pNetworkState: StateFlow<P2PNetworkState> = p2pNetworkManager.networkState
-
-    private val p2pSyncEngine = P2PSyncEngine(
-        repository = playerRepository,
-        networkManager = p2pNetworkManager,
-        onTournamentUpdated = { tournament ->
-            _activeTournament.value = tournament
-        },
-        onPlayersUpdated = { updatedPlayers ->
-            _players.value = updatedPlayers
-        },
-        onFixtureUpdated = { updatedFixture ->
-            val current = _activeTournament.value
-            if (current != null) {
-                val updatedFixtures = current.fixtures.map { if (it.id == updatedFixture.id) updatedFixture else it }
-                _activeTournament.value = current.copy(fixtures = updatedFixtures)
-            }
-        }
-    )
-
     private val _isWelcomeCompleted = MutableStateFlow(preferences.isWelcomeCompleted)
     val isWelcomeCompleted: StateFlow<Boolean> = _isWelcomeCompleted.asStateFlow()
 
@@ -54,13 +30,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _activeTournament = MutableStateFlow<SavedTournament?>(null)
     val activeTournament: StateFlow<SavedTournament?> = _activeTournament.asStateFlow()
 
+    private val _activeRoomCode = MutableStateFlow<String?>(null)
+    val activeRoomCode: StateFlow<String?> = _activeRoomCode.asStateFlow()
+
     private val _appTheme = MutableStateFlow(
         try { AppTheme.valueOf(preferences.appTheme) } catch (_: Exception) { AppTheme.SYSTEM }
     )
     val appTheme: StateFlow<AppTheme> = _appTheme.asStateFlow()
 
     init {
-        // Load initial data asynchronously on Dispatchers.IO to prevent UI main-thread blocking
         viewModelScope.launch(Dispatchers.IO) {
             val initialPlayers = playerRepository.getPlayers()
             val initialTournament = playerRepository.getActiveTournament()
@@ -85,7 +63,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 _activeTournament.value = null
             }
         }
-        p2pNetworkManager.leaveRoom()
+        _activeRoomCode.value = null
     }
 
     fun setAppTheme(theme: AppTheme) {
@@ -99,9 +77,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             withContext(Dispatchers.Main) {
                 _players.value = updatedList
             }
-            if (p2pNetworkState.value.activeRoomCode != null) {
-                p2pSyncEngine.broadcastPlayerRoster(updatedList)
-            }
         }
     }
 
@@ -110,9 +85,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val updatedList = playerRepository.updatePlayer(player)
             withContext(Dispatchers.Main) {
                 _players.value = updatedList
-            }
-            if (p2pNetworkState.value.activeRoomCode != null) {
-                p2pSyncEngine.broadcastPlayerRoster(updatedList)
             }
         }
     }
@@ -123,9 +95,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             withContext(Dispatchers.Main) {
                 _players.value = updatedList
             }
-            if (p2pNetworkState.value.activeRoomCode != null) {
-                p2pSyncEngine.broadcastPlayerRoster(updatedList)
-            }
         }
     }
 
@@ -134,9 +103,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val updatedList = playerRepository.deletePlayer(playerId)
             withContext(Dispatchers.Main) {
                 _players.value = updatedList
-            }
-            if (p2pNetworkState.value.activeRoomCode != null) {
-                p2pSyncEngine.broadcastPlayerRoster(updatedList)
             }
         }
     }
@@ -161,9 +127,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             playerRepository.saveTournament(tournament)
             withContext(Dispatchers.Main) {
                 _activeTournament.value = tournament
-            }
-            if (p2pNetworkState.value.activeRoomCode != null) {
-                p2pSyncEngine.broadcastTournament(tournament)
             }
         }
     }
@@ -202,11 +165,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         )
         viewModelScope.launch(Dispatchers.IO) {
             playerRepository.logPoint(log)
-            val current = _activeTournament.value
-            val fixture = current?.fixtures?.find { it.id == fixtureId }
-            if (fixture != null && p2pNetworkState.value.activeRoomCode != null) {
-                p2pSyncEngine.broadcastScoreUpdate(fixture, log)
-            }
         }
     }
 
@@ -215,16 +173,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun createOrJoinOnlineRoom(roomCode: String) {
-        p2pNetworkManager.createOrJoinRoom(roomCode) { envelope ->
-            p2pSyncEngine.handleIncomingEnvelope(envelope)
-        }
-        _activeTournament.value?.let { tournament ->
-            p2pSyncEngine.broadcastTournament(tournament)
-        }
-        p2pSyncEngine.broadcastPlayerRoster(_players.value)
+        _activeRoomCode.value = roomCode.trim().uppercase()
     }
 
     fun leaveOnlineRoom() {
-        p2pNetworkManager.leaveRoom()
+        _activeRoomCode.value = null
     }
 }

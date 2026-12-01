@@ -104,35 +104,26 @@ fun MatchScoringScreen(
     var winningTeamCandidate by remember { mutableStateOf("") }
 
     LaunchedEffect(fixture.id) {
-        val logs = getFixtureLogs()
-        if (logs.isNotEmpty()) {
-            val lastLog = logs.last()
-            team1Score = lastLog.team1Score
-            team2Score = lastLog.team2Score
-            currentSet = lastLog.setNumber
-            showTossDialog = false
-        } else if (!fixture.resultScore.isNullOrBlank()) {
-            try {
-                val parts = fixture.resultScore.split("-").map { it.trim().toInt() }
-                if (parts.size >= 2) {
-                    team1Score = parts[0]
-                    team2Score = parts[1]
-                }
-            } catch (_: Exception) {
-                team1Score = 0
-                team2Score = 0
+        while (true) {
+            val logs = getFixtureLogs()
+            if (logs.isNotEmpty()) {
+                val lastLog = logs.last()
+                team1Score = lastLog.team1Score
+                team2Score = lastLog.team2Score
+                currentSet = lastLog.setNumber
+                showTossDialog = false
+            } else if (!fixture.resultScore.isNullOrBlank() && team1Score == 0 && team2Score == 0) {
+                try {
+                    val parts = fixture.resultScore.split("-").map { it.trim().toInt() }
+                    if (parts.size >= 2) {
+                        team1Score = parts[0]
+                        team2Score = parts[1]
+                    }
+                } catch (_: Exception) {}
+                showTossDialog = false
             }
-            showTossDialog = false
-        } else {
-            team1Score = 0
-            team2Score = 0
-            currentSet = 1
-            showTossDialog = true
+            kotlinx.coroutines.delay(1000)
         }
-        showFinishDialog = false
-        showPointsTableDialog = false
-        showMatchLogDialog = false
-        winningTeamCandidate = ""
     }
 
     val historyFixtures = allFixtures

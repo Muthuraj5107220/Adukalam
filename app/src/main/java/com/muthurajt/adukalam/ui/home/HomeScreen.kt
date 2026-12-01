@@ -22,7 +22,6 @@ import com.muthurajt.adukalam.data.SavedTournament
 import com.muthurajt.adukalam.data.model.Fixture
 import com.muthurajt.adukalam.data.model.FixtureStatus
 import com.muthurajt.adukalam.data.model.Player
-import com.muthurajt.adukalam.data.p2p.P2PNetworkState
 import com.muthurajt.adukalam.ui.home.components.HomeBottomNavigation
 import com.muthurajt.adukalam.ui.home.components.HomeTopBar
 import com.muthurajt.adukalam.ui.home.components.MatchBannerCard
@@ -31,7 +30,6 @@ import com.muthurajt.adukalam.ui.match.FixtureGenerator
 import com.muthurajt.adukalam.ui.match.MatchScoringScreen
 import com.muthurajt.adukalam.ui.match.TournamentFixturesScreen
 import com.muthurajt.adukalam.ui.match.TournamentSetupScreen
-import com.muthurajt.adukalam.ui.p2p.OnlineRoomDialog
 import com.muthurajt.adukalam.ui.players.AddPlayerDialog
 import com.muthurajt.adukalam.ui.players.PlayersScreen
 import com.muthurajt.adukalam.ui.settings.SettingsScreen
@@ -44,7 +42,6 @@ fun HomeScreen(
     players: List<Player>,
     activeTournament: SavedTournament?,
     currentTheme: AppTheme,
-    p2pNetworkState: P2PNetworkState = P2PNetworkState(),
     onThemeSelected: (AppTheme) -> Unit,
     onAddPlayer: (Player) -> Unit,
     onUpdatePlayer: (Player) -> Unit,
@@ -56,13 +53,10 @@ fun HomeScreen(
     onLogPoint: (fixtureId: String, teamName: String, actionType: String, t1Score: Int, t2Score: Int, setNum: Int) -> Unit,
     getFixtureLogs: (fixtureId: String) -> List<MatchLog>,
     onResetWelcomeClick: () -> Unit,
-    onCreateOrJoinOnlineRoom: (roomCode: String) -> Unit = {},
-    onLeaveOnlineRoom: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     var selectedTab by remember { mutableIntStateOf(0) }
     var showAddPlayerDialog by remember { mutableStateOf(false) }
-    var showOnlineRoomDialog by remember { mutableStateOf(false) }
     var showTournamentScreen by remember { mutableStateOf(false) }
     var showFixturesScreen by remember { mutableStateOf(false) }
     var tournamentSetupStep by remember { mutableIntStateOf(1) }
@@ -147,8 +141,6 @@ fun HomeScreen(
             topBar = {
                 HomeTopBar(
                     selectedTab = selectedTab,
-                    p2pNetworkState = p2pNetworkState,
-                    onOnlineRoomClick = { showOnlineRoomDialog = true },
                     onAddPlayerClick = { showAddPlayerDialog = true },
                     onResetWelcomeClick = onResetWelcomeClick
                 )
@@ -246,20 +238,6 @@ fun HomeScreen(
                         playerToEdit = null
                     },
                     playerToEdit = playerToEdit
-                )
-            }
-
-            // OpenDHT P2P Online Room Dialog
-            if (showOnlineRoomDialog) {
-                OnlineRoomDialog(
-                    networkState = p2pNetworkState,
-                    onDismiss = { showOnlineRoomDialog = false },
-                    onJoinRoom = { code ->
-                        onCreateOrJoinOnlineRoom(code)
-                    },
-                    onLeaveRoom = {
-                        onLeaveOnlineRoom()
-                    }
                 )
             }
         }
